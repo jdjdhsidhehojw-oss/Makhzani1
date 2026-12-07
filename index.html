@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b35"><title>مخزني | إدارة المشتريات والمخزون</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--green:#123b35;--mint:#e8f2ee;--gold:#d7a94b;--ink:#182522;--muted:#71807b;--line:#e1e9e5;--bg:#f5f8f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:15px}
+header{background:var(--green);color:white;padding:18px 16px 14px;position:sticky;top:0;z-index:3}
+.head{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:bold}.sub{font-size:12px;opacity:.8;margin-top:4px}
+main{max-width:1100px;margin:18px auto;padding:0 14px 90px}.tabs{display:flex;gap:8px;overflow:auto;padding:8px 0 14px;scrollbar-width:thin}
+.tab{border:1px solid var(--line);background:white;border-radius:12px;padding:10px 14px;white-space:nowrap;color:var(--ink);font-weight:bold}
+.tab.active{background:var(--green);color:white;border-color:var(--green)}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 14px}h3{font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:var(--mint);border-radius:13px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:7px}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:white;color:var(--ink);min-width:0}textarea{min-height:75px;resize:vertical}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--green);color:white;font:inherit;font-weight:bold;cursor:pointer;min-height:42px}.secondary{background:var(--mint);color:var(--green)}.danger{background:#fff0ef;color:#a42d26}.gold{background:#f8f0dd;color:#6b4d0e}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}.rowmain{min-width:0;flex:1}.rowtitle{font-weight:bold;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px;margin-top:4px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:var(--mint);font-size:12px}
+.checkrow{display:flex;align-items:center;gap:10px}.checkrow input{width:22px;height:22px;accent-color:var(--green);flex:none}.done .rowtitle{text-decoration:line-through;color:var(--muted)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:1;min-width:150px}.empty{padding:22px;text-align:center;color:var(--muted)}
+.hidden{display:none!important}.total{font-weight:bold;color:var(--green)}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:540px}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid{grid-template-columns:1fr}.head{align-items:flex-start}.brand{font-size:19px}main{margin-top:10px}.panel{padding:13px}}
+</style></head>
+<body>
+<header><div class="head"><div><div class="brand">مخزني</div><div class="sub">إدارة المشتريات والمخزون والنواقص</div></div><span class="pill" style="background:#ffffff20;color:white">يعمل محلياً</span></div></header>
+<main>
+<nav class="tabs" id="tabs">
+<button class="tab active" data-page="home">الرئيسية</button><button class="tab" data-page="todo">قائمة الشراء</button><button class="tab" data-page="purchases">المشتريات</button><button class="tab" data-page="stock">الأصناف والمخزون</button><button class="tab" data-page="shortage">النواقص</button><button class="tab" data-page="suppliers">الموردون</button><button class="tab" data-page="reports">التقارير</button><button class="tab" data-page="settings">الإعدادات</button>
+</nav>
+<section id="home" class="page">
+<div class="grid" id="stats"></div>
+<div class="panel"><h2>آخر المشتريات</h2><div id="recent"></div></div>
+<div class="panel"><h2>تنبيهات المخزون</h2><div id="alerts"></div></div>
+</section>
+<section id="todo" class="page hidden">
+<div class="panel"><h2>قائمة المشتريات القادمة</h2><p class="muted">أضف كل ما تريد شراءه. ضع علامة ✓ أمام الصنف بعد شرائه.</p>
+<form id="todoForm"><div class="formgrid">
+<div><label>اسم الصنف *</label><input name="name" required placeholder="مثال: ورق A4"></div>
+<div><label>الكمية المطلوبة</label><input name="qty" type="number" min="0" step="any" value="1"></div>
+<div><label>السعر المتوقع للوحدة</label><input name="price" type="number" min="0" step="any" placeholder="0"></div>
+<div><label>القسم / التصنيف</label><input name="category" placeholder="مثال: مواد طباعة"></div>
+<div><label>تاريخ التذكير</label><input name="date" type="date"></div>
+<div><label>ملاحظات</label><input name="note" placeholder="تفاصيل أو مواصفات"></div></div><div class="actions"><button>إضافة إلى القائمة</button></div></form></div>
+<div class="panel"><div class="toolbar"><input id="todoSearch" placeholder="ابحث في القائمة..."><select id="todoFilter"><option value="all">كل الأصناف</option><option value="open">لم يتم شراؤها</option><option value="done">تم شراؤها</option></select></div><div id="todoList"></div></div>
+</section>
+<section id="purchases" class="page hidden">
+<div class="panel"><h2>تسجيل فاتورة شراء</h2>
+<form id="purchaseForm"><div class="formgrid">
+<div><label>رقم الفاتورة</label><input name="invoice" placeholder="يُنشأ تلقائياً عند تركه فارغاً"></div>
+<div><label>تاريخ الشراء *</label><input name="date" type="date" required></div>
+<div><label>المورد</label><input name="supplier" list="supplierOptions" placeholder="اسم المورد"><datalist id="supplierOptions"></datalist></div>
+<div><label>الصنف *</label><input name="item" required list="itemOptions" placeholder="اسم الصنف"><datalist id="itemOptions"></datalist></div>
+<div><label>الكمية *</label><input name="qty" type="number" min="0.001" step="any" required value="1"></div>
+<div><label>سعر الوحدة *</label><input name="price" type="number" min="0" step="any" required value="0"></div>
+<div><label>الخصم</label><input name="discount" type="number" min="0" step="any" value="0"></div>
+<div><label>الضريبة</label><input name="tax" type="number" min="0" step="any" value="0"></div>
+<div><label>ملاحظات</label><input name="note" placeholder="اختياري"></div>
+</div><p class="muted">الإجمالي التقديري: <strong id="purchaseTotal">0</strong></p><div class="actions"><button>حفظ الفاتورة وإضافة الكمية للمخزون</button></div></form></div>
+<div class="panel"><h2>سجل الفواتير</h2><div class="toolbar"><input id="purchaseSearch" placeholder="ابحث برقم الفاتورة أو الصنف أو المورد"></div><div id="purchaseList"></div></div>
+</section>
+<section id="stock" class="page hidden">
+<div class="panel"><h2>إضافة / تحديث صنف</h2><form id="stockForm"><div class="formgrid">
+<div><label>اسم الصنف *</label><input name="name" required></div><div><label>التصنيف</label><input name="category"></div>
+<div><label>الكمية الحالية</label><input name="qty" type="number" min="0" step="any" value="0"></div><div><label>الحد الأدنى للمخزون</label><input name="min" type="number" min="0" step="any" value="0"></div>
+<div><label>سعر الشراء</label><input name="buy" type="number" min="0" step="any" value="0"></div><div><label>سعر البيع</label><input name="sell" type="number" min="0" step="any" value="0"></div></div><div class="actions"><button>حفظ الصنف</button></div></form></div>
+<div class="panel"><h2>الأصناف المسجلة</h2><div class="toolbar"><input id="stockSearch" placeholder="ابحث عن صنف..."></div><div id="stockList"></div></div>
+</section>
+<section id="shortage" class="page hidden"><div class="panel"><h2>الأصناف التي وصلت للحد الأدنى</h2><p class="muted">تُحتسب تلقائياً من بيانات المخزون.</p><div id="shortageList"></div></div></section>
+<section id="suppliers" class="page hidden">
+<div class="panel"><h2>إضافة مورد</h2><form id="supplierForm"><div class="formgrid"><div><label>اسم المورد *</label><input name="name" required></div><div><label>رقم الهاتف</label><input name="phone" type="tel"></div><div><label>الشركة</label><input name="company"></div><div><label>ملاحظات</label><input name="note"></div></div><div class="actions"><button>حفظ المورد</button></div></form></div>
+<div class="panel"><h2>الموردون</h2><div id="supplierList"></div></div></section>
+<section id="reports" class="page hidden"><div class="panel"><h2>ملخص المشتريات</h2><div id="reportStats" class="grid"></div><div class="actions"><button id="printReport" class="secondary">طباعة / حفظ PDF</button><button id="exportCsv" class="secondary">تصدير الفواتير CSV</button></div></div></section>
+<section id="settings" class="page hidden"><div class="panel"><h2>الإعدادات والنسخ الاحتياطي</h2><div class="formgrid"><div><label>العملة</label><select id="currency"><option>ريال يمني</option><option>ريال سعودي</option><option>دولار أمريكي</option></select></div><div><label>اسم المنشأة (اختياري)</label><input id="businessName" placeholder="اسم المحل أو المنشأة"></div></div><div class="actions"><button id="backup">تصدير نسخة احتياطية</button><label class="secondary" style="padding:11px 14px;border-radius:10px;cursor:pointer">استعادة نسخة <input id="restore" type="file" accept="application/json" hidden></label><button id="clearData" class="danger">حذف جميع البيانات</button></div><p class="muted">احتفظ بنسخة احتياطية دورياً. البيانات محفوظة على هذا الجهاز والمتصفح فقط.</p></div></section>
+<footer>مخزني — الإصدار الأولي · احفظ نسخة احتياطية بانتظام</footer>
+</main>
+<script>
+const KEY='makhzani_v1';
+let db=load();
+function fresh(){return {todos:[],purchases:[],stock:[],suppliers:[],currency:'ريال يمني',businessName:''}}
+function load(){try{return {...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return fresh()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function n(v){let x=Number(v);return Number.isFinite(x)?x:0}
+function money(v){return n(v).toLocaleString('ar-EG',{maximumFractionDigits:2})+' '+(db.currency||'ريال يمني')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function today(){return new Date().toISOString().slice(0,10)}
+function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==p));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===p));render()}
+document.getElementById('tabs').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)page(b.dataset.page)});
+function addRow(container,html){document.getElementById(container).innerHTML=html||'<div class="empty">لا توجد بيانات حتى الآن</div>'}
+function stat(label,value){return `<div class="stat"><small>${label}</small><strong>${value}</strong></div>`}
+function render(){
+ const total=db.purchases.reduce((s,p)=>s+p.total,0), pending=db.todos.filter(t=>!t.done).length, low=db.stock.filter(s=>s.qty<=s.min).length;
+ document.getElementById('stats').innerHTML=stat('إجمالي المشتريات',money(total))+stat('عدد الفواتير',db.purchases.length)+stat('قائمة الشراء المفتوحة',pending)+stat('أصناف منخفضة',low);
+ addRow('recent',db.purchases.slice().reverse().slice(0,5).map(p=>`<div class="row"><div class="rowmain"><div class="rowtitle">فاتورة ${esc(p.invoice)} — ${esc(p.item)}</div><div class="muted">${esc(p.date)} · ${esc(p.supplier||'بدون مورد')}</div></div><b>${money(p.total)}</b></div>`).join(''));
+ addRow('alerts',db.stock.filter(s=>s.qty<=s.min).map(s=>`<div class="row"><div class="rowmain"><b>${esc(s.name)}</b><div class="muted">المتوفر ${s.qty} · الحد الأدنى ${s.min}</div></div><span class="pill">يحتاج متابعة</span></div>`).join(''));
+ renderTodos();renderPurchases();renderStock();renderShortage();renderSuppliers();renderReports();
+ document.getElementById('currency').value=db.currency;document.getElementById('businessName').value=db.businessName||'';
+ document.getElementById('supplierOptions').innerHTML=db.suppliers.map(s=>`<option value="${esc(s.name)}">`).join('');
+ document.getElementById('itemOptions').innerHTML=db.stock.map(s=>`<option value="${esc(s.name)}">`).join('');
+}
+function renderTodos(){
+ let q=(document.getElementById('todoSearch')?.value||'').toLowerCase(),f=document.getElementById('todoFilter')?.value||'all';
+ let a=db.todos.filter(t=>(t.name+' '+t.category+' '+t.note).toLowerCase().includes(q)&&(f==='all'||(f==='done'?t.done:!t.done)));
+ addRow('todoList',a.map(t=>`<div class="row ${t.done?'done':''}"><label class="checkrow"><input type="checkbox" data-check="${t.id}" ${t.done?'checked':''} aria-label="تم شراء ${esc(t.name)}"><span class="rowmain"><span class="rowtitle">${esc(t.name)}</span><span class="muted">الكمية: ${t.qty} · المتوقع: ${money(t.price*t.qty)} ${t.date?' · التذكير: '+esc(t.date):''}<br>${esc(t.category||'')}${t.note?' · '+esc(t.note):''}</span></span></label><div class="actions"><button class="secondary" data-convert="${t.id}">إلى فاتورة</button><button class="danger" data-del-todo="${t.id}">حذف</button></div></div>`).join(''));
+}
+document.getElementById('todoForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.todos.push({id:id(),name:f.get('name').trim(),qty:n(f.get('qty')),price:n(f.get('price')),category:f.get('category'),date:f.get('date'),note:f.get('note'),done:false});e.target.reset();save()});
+document.getElementById('todoList').addEventListener('change',e=>{let x=e.target.dataset.check;if(x){let t=db.todos.find(t=>t.id===x);if(t)t.done=e.target.checked;save()}});
+document.getElementById('todoList').addEventListener('click',e=>{let d=e.target.dataset.delTodo,c=e.target.dataset.convert;if(d){db.todos=db.todos.filter(t=>t.id!==d);save()}if(c){let t=db.todos.find(t=>t.id===c);if(t){page('purchases');let f=document.getElementById('purchaseForm');f.elements.item.value=t.name;f.elements.qty.value=t.qty;f.elements.price.value=t.price;f.elements.date.value=today();}}});
+document.getElementById('todoSearch').addEventListener('input',renderTodos);document.getElementById('todoFilter').addEventListener('change',renderTodos);
+function purchaseTotal(){let f=document.getElementById('purchaseForm');let gross=n(f.elements.qty.value)*n(f.elements.price.value);return Math.max(0,gross-n(f.elements.discount.value)+n(f.elements.tax.value))}
+document.getElementById('purchaseForm').addEventListener('input',()=>document.getElementById('purchaseTotal').textContent=money(purchaseTotal()));
+document.getElementById('purchaseForm').elements.date.value=today();
+document.getElementById('purchaseForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),item=f.get('item').trim(),qty=n(f.get('qty')),price=n(f.get('price'));if(qty<=0||price<0)return alert('تحقق من الكمية والسعر');let invoice=f.get('invoice').trim()||('PUR-'+new Date().getFullYear()+'-'+String(db.purchases.length+1).padStart(4,'0'));let p={id:id(),invoice,date:f.get('date'),supplier:f.get('supplier'),item,qty,price,discount:n(f.get('discount')),tax:n(f.get('tax')),total:Math.max(0,qty*price-n(f.get('discount'))+n(f.get('tax'))),note:f.get('note')};db.purchases.push(p);let s=db.stock.find(x=>x.name.toLowerCase()===item.toLowerCase());if(s){s.qty+=qty;s.buy=price}else db.stock.push({id:id(),name:item,category:'',qty,min:0,buy:price,sell:0});let t=db.todos.find(x=>x.name.toLowerCase()===item.toLowerCase()&&!x.done);if(t)t.done=true;e.target.reset();e.target.elements.date.value=today();document.getElementById('purchaseTotal').textContent=money(0);save();alert('تم حفظ الفاتورة وتحديث المخزون')});
+function renderPurchases(){let q=(document.getElementById('purchaseSearch')?.value||'').toLowerCase();let a=db.purchases.filter(p=>(p.invoice+' '+p.item+' '+p.supplier).toLowerCase().includes(q));addRow('purchaseList',a.slice().reverse().map(p=>`<div class="row"><div class="rowmain"><div class="rowtitle">${esc(p.invoice)} — ${esc(p.item)}</div><div class="muted">${esc(p.date)} · ${esc(p.supplier||'بدون مورد')} · ${p.qty} × ${money(p.price)}</div></div><div><b>${money(p.total)}</b><div class="actions"><button class="secondary" data-print="${p.id}">عرض / طباعة</button></div></div></div>`).join(''))}
+document.getElementById('purchaseSearch').addEventListener('input',renderPurchases);
+document.getElementById('purchaseList').addEventListener('click',e=>{let id=e.target.dataset.print;if(id){let p=db.purchases.find(x=>x.id===id);let w=window.open('','_blank');if(!w)return alert('اسمح بالنوافذ المنبثقة لعرض الفاتورة');w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>فاتورة ${esc(p.invoice)}</title><body style="font-family:Tahoma;padding:30px"><h2>${esc(db.businessName||'فاتورة مشتريات')}</h2><h3>رقم الفاتورة: ${esc(p.invoice)}</h3><p>التاريخ: ${esc(p.date)} | المورد: ${esc(p.supplier)}</p><table border="1" cellpadding="10" cellspacing="0"><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr><tr><td>${esc(p.item)}</td><td>${p.qty}</td><td>${money(p.price)}</td><td>${money(p.total)}</td></tr></table><p>الخصم: ${money(p.discount)} | الضريبة: ${money(p.tax)}</p><h3>الإجمالي النهائي: ${money(p.total)}</h3><p>${esc(p.note)}</p><script>window.print()<\/script></body></html>`);w.document.close()}}});
+document.getElementById('stockForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),name=f.get('name').trim(),s=db.stock.find(x=>x.name.toLowerCase()===name.toLowerCase());let o={name,category:f.get('category'),qty:n(f.get('qty')),min:n(f.get('min')),buy:n(f.get('buy')),sell:n(f.get('sell'))};if(s)Object.assign(s,o);else db.stock.push({id:id(),...o});e.target.reset();save()});
+function renderStock(){let q=(document.getElementById('stockSearch')?.value||'').toLowerCase();let a=db.stock.filter(s=>(s.name+' '+s.category).toLowerCase().includes(q));addRow('stockList',a.map(s=>`<div class="row"><div class="rowmain"><b>${esc(s.name)}</b><div class="muted">${esc(s.category)} · الكمية: ${s.qty} · الحد الأدنى: ${s.min} · شراء: ${money(s.buy)} · بيع: ${money(s.sell)}</div></div><div class="actions"><button class="secondary" data-edit-stock="${s.id}">تعديل</button><button class="danger" data-del-stock="${s.id}">حذف</button></div></div>`).join(''))}
+document.getElementById('stockSearch').addEventListener('input',renderStock);
+document.getElementById('stockList').addEventListener('click',e=>{let d=e.target.dataset.delStock,ed=e.target.dataset.editStock;if(d){if(confirm('حذف الصنف؟')){db.stock=db.stock.filter(s=>s.id!==d);save()}}if(ed){let s=db.stock.find(s=>s.id===ed),f=document.getElementById('stockForm');for(let k of ['name','category','qty','min','buy','sell'])f.elements[k].value=s[k]??'';f.scrollIntoView({behavior:'smooth'})}});
+function renderShortage(){let a=db.stock.filter(s=>s.qty<=s.min);addRow('shortageList',a.map(s=>`<div class="row"><div class="rowmain"><b>${esc(s.name)}</b><div class="muted">المتوفر ${s.qty} · الحد الأدنى ${s.min} · النقص المقترح ${Math.max(0,s.min-s.qty)}</div></div><button class="secondary" data-add-todo="${s.id}">أضف لقائمة الشراء</button></div>`).join(''))}
+document.getElementById('shortageList').addEventListener('click',e=>{let x=e.target.dataset.addTodo;if(x){let s=db.stock.find(s=>s.id===x);db.todos.push({id:id(),name:s.name,qty:Math.max(1,s.min-s.qty),price:s.buy||0,category:s.category,note:'طلب من قائمة النواقص',done:false});save();alert('تمت الإضافة إلى قائمة الشراء')}});
+document.getElementById('supplierForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target);db.suppliers.push({id:id(),name:f.get('name'),phone:f.get('phone'),company:f.get('company'),note:f.get('note')});e.target.reset();save()});
+function renderSuppliers(){addRow('supplierList',db.suppliers.map(s=>{let sum=db.purchases.filter(p=>p.supplier===s.name).reduce((a,p)=>a+p.total,0);return `<div class="row"><div class="rowmain"><b>${esc(s.name)}</b><div class="muted">${esc(s.company)} · ${esc(s.phone)} · إجمالي التعاملات: ${money(sum)}</div></div><button class="danger" data-del-supplier="${s.id}">حذف</button></div>`}).join(''))}
+document.getElementById('supplierList').addEventListener('click',e=>{let x=e.target.dataset.delSupplier;if(x){db.suppliers=db.suppliers.filter(s=>s.id!==x);save()}});
+function renderReports(){let sum=db.purchases.reduce((a,p)=>a+p.total,0),month=db.purchases.filter(p=>p.date?.slice(0,7)===today().slice(0,7)).reduce((a,p)=>a+p.total,0);document.getElementById('reportStats').innerHTML=stat('إجمالي المشتريات',money(sum))+stat('مشتريات هذا الشهر',money(month))+stat('عدد الأصناف',db.stock.length)+stat('عدد الموردين',db.suppliers.length)}
+document.getElementById('printReport').addEventListener('click',()=>window.print());
+document.getElementById('exportCsv').addEventListener('click',()=>{let rows=[['رقم الفاتورة','التاريخ','المورد','الصنف','الكمية','سعر الوحدة','الخصم','الضريبة','الإجمالي'],...db.purchases.map(p=>[p.invoice,p.date,p.supplier,p.item,p.qty,p.price,p.discount,p.tax,p.total])];download('\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'purchases.csv','text/csv;charset=utf-8')});
+function download(data,name,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+document.getElementById('currency').addEventListener('change',e=>{db.currency=e.target.value;save()});document.getElementById('businessName').addEventListener('change',e=>{db.businessName=e.target.value;save()});
+document.getElementById('backup').addEventListener('click',()=>download(JSON.stringify(db,null,2),'makhzani-backup-'+today()+'.json','application/json'));
+document.getElementById('restore').addEventListener('change',async e=>{try{let obj=JSON.parse(await e.target.files[0].text());if(!obj||!Array.isArray(obj.purchases)||!Array.isArray(obj.stock))throw Error();db={...fresh(),...obj};save();alert('تمت استعادة النسخة')}catch(err){alert('ملف النسخة الاحتياطية غير صالح')}});
+document.getElementById('clearData').addEventListener('click',()=>{if(confirm('سيتم حذف كل البيانات نهائياً من هذا الجهاز. هل أنت متأكد؟')){db=fresh();save()}});
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
